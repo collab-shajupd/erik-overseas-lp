@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { X, ArrowRight, ArrowLeft, CheckCircle2 } from "lucide-react";
+import { submitLead } from "../lib/submitLead";
 
 interface AssessmentModalProps {
   isOpen: boolean;
@@ -23,6 +24,8 @@ export default function AssessmentModal({ isOpen, onClose }: AssessmentModalProp
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSubmitted, setIsSubmitted] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState("");
 
   if (!isOpen) return null;
 
@@ -73,11 +76,22 @@ export default function AssessmentModal({ isOpen, onClose }: AssessmentModalProp
     setStep((prev) => prev - 1);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (validateStep(3)) {
-      console.log("Profile Assessment Submitted:", formData);
+    if (!validateStep(3)) return;
+
+    setIsSubmitting(true);
+    setSubmitError("");
+
+    try {
+      await submitLead({ formType: "assessment", ...formData });
       setIsSubmitted(true);
+    } catch (error) {
+      setSubmitError(
+        error instanceof Error ? error.message : "Submission failed. Please try again."
+      );
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -95,6 +109,7 @@ export default function AssessmentModal({ isOpen, onClose }: AssessmentModalProp
     });
     setStep(1);
     setIsSubmitted(false);
+    setSubmitError("");
     onClose();
   };
 
@@ -368,6 +383,10 @@ export default function AssessmentModal({ isOpen, onClose }: AssessmentModalProp
                 </div>
               )}
 
+              {submitError && step === 3 && (
+                <p className="text-[10px] text-red-500 text-center">{submitError}</p>
+              )}
+
               {/* Actions Footer */}
               <div className="flex justify-between items-center gap-4 mt-6 pt-4 border-t border-slate-100">
                 {step > 1 ? (
@@ -395,9 +414,10 @@ export default function AssessmentModal({ isOpen, onClose }: AssessmentModalProp
                 ) : (
                   <button
                     type="submit"
-                    className="flex items-center gap-2 px-6 py-2.5 rounded-full bg-brand-primary hover:bg-brand-secondary text-white text-xs font-bold transition-all ml-auto cursor-pointer"
+                    disabled={isSubmitting}
+                    className="flex items-center gap-2 px-6 py-2.5 rounded-full bg-brand-primary hover:bg-brand-secondary text-white text-xs font-bold transition-all ml-auto cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
                   >
-                    <span>Evaluate Profile</span>
+                    <span>{isSubmitting ? "Submitting..." : "Evaluate Profile"}</span>
                   </button>
                 )}
               </div>

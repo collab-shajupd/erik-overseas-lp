@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { CheckCircle2, ClipboardCheck, MapPin, Phone, Mail, Clock } from "lucide-react";
+import { submitLead } from "../lib/submitLead";
 
 export default function ContactForm() {
   const [formData, setFormData] = useState({
@@ -14,6 +15,8 @@ export default function ContactForm() {
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSubmitted, setIsSubmitted] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState("");
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
@@ -45,11 +48,22 @@ export default function ContactForm() {
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (validate()) {
-      console.log("Evaluation Form Submitted:", formData);
+    if (!validate()) return;
+
+    setIsSubmitting(true);
+    setSubmitError("");
+
+    try {
+      await submitLead({ formType: "evaluation", ...formData });
       setIsSubmitted(true);
+    } catch (error) {
+      setSubmitError(
+        error instanceof Error ? error.message : "Submission failed. Please try again."
+      );
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -63,6 +77,7 @@ export default function ContactForm() {
       intake: "",
     });
     setIsSubmitted(false);
+    setSubmitError("");
   };
 
   const contactInfo = [
@@ -87,7 +102,7 @@ export default function ContactForm() {
     {
       icon: <Clock className="w-4 h-4 text-brand-secondary" />,
       title: "Working Hours",
-      line1: "Mon - Sat: 9:00 AM - 6:00 PM",
+      line1: "Mon - Sat: 10:00 AM - 7:00 PM",
       line2: "Closed on Sundays & Public Holidays",
     },
   ];
@@ -288,11 +303,16 @@ export default function ContactForm() {
                   </select>
                 </div>
 
+                {submitError && (
+                  <p className="text-xs text-red-400 text-center">{submitError}</p>
+                )}
+
                 <button
                   type="submit"
-                  className="w-full mt-4 py-3.5 rounded-xl text-sm font-extrabold text-white bg-brand-accent hover:opacity-90 transition-all uppercase tracking-wider cursor-pointer"
+                  disabled={isSubmitting}
+                  className="w-full mt-4 py-3.5 rounded-xl text-sm font-extrabold text-white bg-brand-accent hover:opacity-90 transition-all uppercase tracking-wider cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
                 >
-                  Evaluate Profile
+                  {isSubmitting ? "Submitting..." : "Evaluate Profile"}
                 </button>
               </form>
             )}
